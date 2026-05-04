@@ -190,8 +190,12 @@ class LeantimeClient:
         """Add a comment to a module (e.g., ticket, project)."""
         params = {
             "module": module,
-            "moduleId": module_id,
-            "comment": comment
+            "entityId": module_id,
+            "entity": None,
+            "values": {
+                "text": comment,
+                "father": 0,
+            },
         }
         return await self.call("leantime.rpc.Comments.addComment", params)
     
@@ -199,7 +203,7 @@ class LeantimeClient:
         """Get comments for a module."""
         params = {
             "module": module,
-            "moduleId": module_id
+            "entityId": module_id
         }
         return await self.call("leantime.rpc.Comments.getComments", params)
     
