@@ -138,15 +138,21 @@ class LeantimeClient:
         if date is None:
             date = datetime.now().strftime("%Y-%m-%d")
         
-        # The API expects a 'values' parameter containing the ticket data
+        # The API expects a 'values' parameter containing the ticket data.
+        # Leantime reads the assignee from `editorId`, NOT `assignedTo` — translate.
+        # NOTE: `userId` (the author/owner) is server-enforced to the API-key user
+        # and cannot be overridden via the API, so `user_id` has no effect on create.
+        assigned_to = kwargs.pop("assignedTo", None)
         values = {
-            "headline": headline, 
+            "headline": headline,
             "projectId": project_id,
             "userId": user_id,
             "date": date,
             **kwargs
         }
-        
+        if assigned_to is not None:
+            values["editorId"] = assigned_to
+
         # Add tags if provided
         if tags is not None:
             values["tags"] = tags
@@ -162,7 +168,11 @@ class LeantimeClient:
             project_id: The project ID where the ticket belongs
             **kwargs: Additional parameters to update
         """
+        # Leantime reads the assignee from `editorId`, NOT `assignedTo` — translate.
+        assigned_to = kwargs.pop("assignedTo", None)
         values = {"id": ticket_id, "projectId": project_id, **kwargs}
+        if assigned_to is not None:
+            values["editorId"] = assigned_to
         params = {"values": values}
         return await self.call("leantime.rpc.Tickets.Tickets.updateTicket", params)
     
