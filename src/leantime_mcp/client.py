@@ -165,7 +165,18 @@ class LeantimeClient:
         values = {"id": ticket_id, "projectId": project_id, **kwargs}
         params = {"values": values}
         return await self.call("leantime.rpc.Tickets.Tickets.updateTicket", params)
-    
+
+    async def delete_ticket(self, ticket_id: int) -> Any:
+        """Delete a ticket by ID (hard delete; cannot be undone).
+
+        Args:
+            ticket_id: The ID of the ticket to delete.
+
+        Returns:
+            True if the deletion succeeded.
+        """
+        return await self.call("leantime.rpc.Tickets.Tickets.delete", {"id": ticket_id})
+
     async def get_status_labels(self) -> dict:
         """Get all available ticket status labels with their IDs.
         
