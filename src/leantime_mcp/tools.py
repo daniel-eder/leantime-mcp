@@ -96,7 +96,7 @@ TOOLS = [
                 },
                 "user_id": {
                     "type": "integer",
-                    "description": "The ID of the user creating the ticket"
+                    "description": "Author/owner of the ticket. NOTE: Leantime server-forces the author to the API-key user, so this value is effectively IGNORED on create (the tool schema requires it, but it has no effect). To assign the ticket to someone, use `assignedTo`."
                 },
                 "date": {
                     "type": "string",
