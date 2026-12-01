@@ -144,8 +144,10 @@ The server provides the following MCP tools:
 - `list_users` - List all users
 - `add_comment` - Add a comment to a ticket or project
 - `get_comments` - Get comments for a module
-- `add_timesheet` - Log time to a ticket
-- `get_timesheets` - Query timesheet entries
+- `add_timesheet` - Log hours on a ticket (Timesheets.logTime; `kind` defaults to GENERAL_BILLABLE)
+- `get_ticket_hours` - Hours logged on one ticket, total and per day
+- `get_timesheets` - Timesheet entries with ids between two dates (Timesheets.getAll)
+- `delete_timesheet` - Delete one timesheet entry by id
 
 
 ## Development

@@ -231,26 +231,77 @@ class LeantimeClient:
         }
         return await self.call("leantime.rpc.Comments.getComments", params)
     
-    async def add_timesheet(self, user_id: int, ticket_id: int, hours: float, date: str, **kwargs) -> dict:
-        """Add a timesheet entry."""
-        params = {
-            "userId": user_id,
-            "ticketId": ticket_id,
-            "hours": hours,
-            "date": date,
-            **kwargs
-        }
-        return await self.call("leantime.rpc.Timesheets.addTime", params)
-    
-    async def get_timesheets(self, project_id: Optional[int] = None, user_id: Optional[int] = None) -> list:
-        """Get timesheet entries."""
-        params = {}
-        if project_id:
-            params["projectId"] = project_id
-        if user_id:
+    async def add_timesheet(
+        self,
+        ticket_id: int,
+        hours: float,
+        date: str,
+        kind: str = "GENERAL_BILLABLE",
+        description: Optional[str] = None,
+        user_id: Optional[int] = None,
+    ) -> Any:
+        """Log hours on a ticket through Timesheets.logTime.
+
+        logTime(ticketId, params) fills rate and the invoice columns itself.
+        addTime(values) wants every DB column, so it is not used here.
+        Logging the same user, ticket, date and kind twice adds the hours.
+        A non-manager key always logs as itself; user_id is then ignored.
+        """
+        params: dict[str, Any] = {"date": date, "hours": hours, "kind": kind}
+        if description:
+            params["description"] = description
+        if user_id is not None:
             params["userId"] = user_id
-        return await self.call("leantime.rpc.Timesheets.getTimesheets", params)
-    
+        return await self.call(
+            "leantime.rpc.Timesheets.logTime", {"ticketId": ticket_id, "params": params}
+        )
+
+    async def get_ticket_hours(self, ticket_id: int) -> dict:
+        """Hours logged on one ticket, per day, plus the total."""
+        by_date = await self.call(
+            "leantime.rpc.Timesheets.getLoggedHoursForTicketByDate", {"ticketId": ticket_id}
+        )
+        rows = list(by_date.values()) if isinstance(by_date, dict) else list(by_date or [])
+        days = [
+            {"date": r.get("utc"), "hours": r.get("summe")}
+            for r in rows
+            if r.get("summe")
+        ]
+        return {"ticket_id": ticket_id, "total_hours": sum(float(d["hours"]) for d in days), "days": days}
+
+    async def get_timesheets(
+        self,
+        date_from: str,
+        date_to: str,
+        user_id: Optional[int] = None,
+        project_id: Optional[int] = None,
+        ticket_id: Optional[int] = None,
+    ) -> Any:
+        """Timesheet entries (with ids) through Timesheets.getAll.
+
+        Leantime has no getTimesheets. getAll needs the caller's own user_id
+        unless the key has timesheets.manage.
+
+        Leantime parses a bare YYYY-MM-DD with the current time of day, which
+        drops that morning's entries, so bare dates are padded to whole days.
+        """
+        if len(date_from) == 10:
+            date_from += " 00:00:00"
+        if len(date_to) == 10:
+            date_to += " 23:59:59"
+        params: dict[str, Any] = {"dateFrom": date_from, "dateTo": date_to}
+        if user_id is not None:
+            params["userId"] = user_id
+        if project_id is not None:
+            params["projectId"] = project_id
+        if ticket_id is not None:
+            params["ticketFilter"] = str(ticket_id)
+        return await self.call("leantime.rpc.Timesheets.getAll", params)
+
+    async def delete_timesheet(self, entry_id: int) -> Any:
+        """Delete one timesheet entry by id. Returns false if not allowed or not found."""
+        return await self.call("leantime.rpc.Timesheets.deleteTime", {"id": entry_id})
+
     async def get_all_subtasks(self, ticket_id: int) -> list:
         """Get all subtasks for a ticket.
         

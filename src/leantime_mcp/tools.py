@@ -254,49 +254,59 @@ TOOLS = [
     ),
     Tool(
         name="add_timesheet",
-        description="Add a timesheet entry for time tracking",
+        description="Log hours on a ticket (Timesheets.logTime). Same ticket, date and kind again adds hours.",
         inputSchema={
             "type": "object",
             "properties": {
-                "user_id": {
-                    "type": "integer",
-                    "description": "ID of the user logging time"
-                },
-                "ticket_id": {
-                    "type": "integer",
-                    "description": "ID of the ticket"
-                },
-                "hours": {
-                    "type": "number",
-                    "description": "Number of hours worked"
-                },
-                "date": {
+                "ticket_id": {"type": "integer", "description": "ID of the ticket"},
+                "hours": {"type": "number", "description": "Number of hours worked"},
+                "date": {"type": "string", "description": "Date of work (YYYY-MM-DD)"},
+                "kind": {
                     "type": "string",
-                    "description": "Date of work (YYYY-MM-DD format)"
+                    "description": "Hour type",
+                    "enum": [
+                        "GENERAL_BILLABLE", "GENERAL_NOT_BILLABLE", "PROJECTMANAGEMENT",
+                        "DEVELOPMENT", "BUGFIXING_NOT_BILLABLE", "TESTING",
+                    ],
+                    "default": "GENERAL_BILLABLE",
                 },
-                "description": {
-                    "type": "string",
-                    "description": "Description of work done"
-                }
+                "description": {"type": "string", "description": "Description of work done"},
+                "user_id": {"type": "integer", "description": "Only honoured for a manager key"},
             },
-            "required": ["user_id", "ticket_id", "hours", "date"]
+            "required": ["ticket_id", "hours", "date"]
+        }
+    ),
+    Tool(
+        name="get_ticket_hours",
+        description="Hours logged on one ticket, total and per day",
+        inputSchema={
+            "type": "object",
+            "properties": {"ticket_id": {"type": "integer", "description": "ID of the ticket"}},
+            "required": ["ticket_id"]
         }
     ),
     Tool(
         name="get_timesheets",
-        description="Get timesheet entries, optionally filtered by project or user",
+        description="Timesheet entries with ids between two dates (Timesheets.getAll). Non-manager keys must pass their own user_id.",
         inputSchema={
             "type": "object",
             "properties": {
-                "project_id": {
-                    "type": "integer",
-                    "description": "Optional project ID to filter timesheets"
-                },
-                "user_id": {
-                    "type": "integer",
-                    "description": "Optional user ID to filter timesheets"
-                }
-            }
+                "date_from": {"type": "string", "description": "Start date (YYYY-MM-DD)"},
+                "date_to": {"type": "string", "description": "End date (YYYY-MM-DD)"},
+                "user_id": {"type": "integer", "description": "User whose entries to read"},
+                "project_id": {"type": "integer", "description": "Optional project filter"},
+                "ticket_id": {"type": "integer", "description": "Optional ticket filter"}
+            },
+            "required": ["date_from", "date_to"]
+        }
+    ),
+    Tool(
+        name="delete_timesheet",
+        description="Delete one timesheet entry by id",
+        inputSchema={
+            "type": "object",
+            "properties": {"entry_id": {"type": "integer", "description": "Timesheet entry id"}},
+            "required": ["entry_id"]
         }
     ),
     Tool(

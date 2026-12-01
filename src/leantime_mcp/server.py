@@ -213,20 +213,57 @@ async def get_comments(module: str, module_id: int) -> str:
 
 
 @app.tool()
-async def add_timesheet(user_id: int, ticket_id: int, hours: float, date: str, description: str = None) -> str:
-    """Add a timesheet entry."""
+async def add_timesheet(
+    ticket_id: int,
+    hours: float,
+    date: str,
+    kind: str = "GENERAL_BILLABLE",
+    description: str = None,
+    user_id: int = None,
+) -> str:
+    """Log hours on a ticket. date is YYYY-MM-DD. kind is one of GENERAL_BILLABLE,
+    GENERAL_NOT_BILLABLE, PROJECTMANAGEMENT, DEVELOPMENT, BUGFIXING_NOT_BILLABLE, TESTING.
+    Logging the same ticket, date and kind again adds to the hours already there.
+    user_id is only honoured for a manager key; otherwise hours go on the key's own user."""
     client = get_client()
     result = await client.add_timesheet(
-        user_id=user_id, ticket_id=ticket_id, hours=hours, date=date, description=description
+        ticket_id=ticket_id, hours=hours, date=date, kind=kind,
+        description=description, user_id=user_id,
     )
     return json.dumps(result, indent=2)
 
 
 @app.tool()
-async def get_timesheets(project_id: int = None, user_id: int = None) -> str:
-    """Get timesheets, optionally filtered by project or user."""
+async def get_ticket_hours(ticket_id: int) -> str:
+    """Hours logged on one ticket: total and per day."""
     client = get_client()
-    result = await client.get_timesheets(project_id=project_id, user_id=user_id)
+    result = await client.get_ticket_hours(ticket_id)
+    return json.dumps(result, indent=2)
+
+
+@app.tool()
+async def get_timesheets(
+    date_from: str,
+    date_to: str,
+    user_id: int = None,
+    project_id: int = None,
+    ticket_id: int = None,
+) -> str:
+    """Timesheet entries with their ids, between two dates (YYYY-MM-DD).
+    Without timesheets.manage the key may only read its own entries, so pass its own user_id."""
+    client = get_client()
+    result = await client.get_timesheets(
+        date_from=date_from, date_to=date_to, user_id=user_id,
+        project_id=project_id, ticket_id=ticket_id,
+    )
+    return json.dumps(result, indent=2)
+
+
+@app.tool()
+async def delete_timesheet(entry_id: int) -> str:
+    """Delete one timesheet entry by its id (from get_timesheets)."""
+    client = get_client()
+    result = await client.delete_timesheet(entry_id)
     return json.dumps(result, indent=2)
 
 
